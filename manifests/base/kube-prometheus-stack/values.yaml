@@ -1156,9 +1156,13 @@ prometheus-node-exporter:
     limits:
       cpu: 300m
       memory: 64Mi
-  extraArgs:
-    - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-    - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
+  # The two filesystem-collector excludes that used to be copied here are
+  # the chart's own defaults. From node-exporter chart 6.0 (kube-prometheus-stack
+  # 94) they live in `defaultArgs` and extraArgs is appended after them, so
+  # keeping the copies would pass each flag twice and node-exporter would
+  # refuse to start. Add only extra flags here; override defaultArgs to change
+  # a default (2026-11-29).
+  extraArgs: []
   service:
     portName: http-metrics
     ipDualStack:
