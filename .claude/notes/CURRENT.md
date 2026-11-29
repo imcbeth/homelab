@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-11-29. Renovate: kube-prometheus-stack 93.11.1 -> 94.2.2 (#1280, plus a fix on the branch: node-exporter chart 6.0 moved the filesystem excludes to `defaultArgs`; our copies in `extraArgs` would have doubled each flag and node-exporter refuses to start), argocd chart 10.20.0 / v3.6.3 (#1278), alpine/k8s 1.37.3 in 9 objects (#1282, #1283). Velero 1.19 held (#1279 not merged, O28: needs 1.19 CRDs the chart does not ship yet, and the aws plugin pin v1.13.2 for B2). 38/38 Synced+Healthy, 108/108 targets. Open PRs: #1279 (hold), #1246 Temurin 17.0.21.1 (still no arm64). Next: k8s 1.37.1 weekend of 12-05 (Phases 1 and 2 done). O27 bitnami/kubectl.
+**Last Updated:** 2026-11-29. Renovate: kube-prometheus-stack 93.11.1 -> 94.2.2 (#1280, plus a fix on the branch: node-exporter chart 6.0 moved the filesystem excludes to `defaultArgs`; our copies in `extraArgs` would have doubled each flag and node-exporter refuses to start), argocd chart 10.20.0 / v3.6.3 (#1278), alpine/k8s 1.37.3 in 9 objects (#1282, #1283). Velero 1.19 held (#1279 not merged, O28: needs 1.19 CRDs the chart does not ship yet, and the aws plugin pin v1.13.2 for B2). 38/38 Synced+Healthy, 108/108 targets. Open PRs: #1279 (hold), #1246 Temurin 17.0.21.1 (still no arm64). Docs: k8s-docs #143. Next: k8s 1.37.1 weekend of 12-05 (Phases 1 and 2 done). O27 bitnami/kubectl.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -222,6 +222,8 @@
 **Process:** render old and new with our values and diff (Secrets filtered); for a bumped subchart, read its own README upgrade section, not only the parent's. `git add -A` in homelab would stage the two untracked lifeonabike files: add paths explicitly.
 
 **Final State:** 38/38 Synced+Healthy, 108/108 targets, 0 non-running pods, firing only Watchdog and ImageCriticalVulnerabilitiesHigh (O27).
+
+**Docs:** k8s-docs-n37 #143 (intro 2026-11-29 entry; kube-prometheus-stack, argocd, velero and pvc-ro-automation pages). homelab #1284 (these notes, O28, skill gotcha). Open PRs at wrap: #1279 Velero 1.19 (hold, O28), #1246 Temurin 17.0.21.1 (no arm64 yet).
 
 ### 2026-11-28: Istio 1.31.4, a Renovate batch with one hidden registry change, and a router reboot
 
