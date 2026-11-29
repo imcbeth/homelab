@@ -56,6 +56,7 @@ For any **major** Helm chart version bump (e.g., Loki 6.x→7.x, uptime-kuma 2.x
 - Loki 7.x: default deployment mode changed to `SimpleScalable`, but explicit `deploymentMode: SingleBinary` in values overrides it safely
 - uptime-kuma 4.x: `useDeploy`, `volume:`, `strategy:`, `ingress:` all preserved — compatible
 - Always verify with `helm show values` rather than trusting release notes alone
+- kube-prometheus-stack 94 (node-exporter subchart 6.0): defaults moved from `extraArgs` to `defaultArgs`. Values that copied chart defaults into a list the chart now appends to will duplicate them; node-exporter refuses a repeated flag. A parent-chart major can be a subchart major: read the subchart's own upgrade notes, and render old vs new with our values and diff the container args
 
 **A patch bump can still change a default.** chaos-mesh 2.8.8 → 2.8.9 (2026-11-28) moved `images.registry` from ghcr.io to `cr.chaos-mesh.dev`. Gatekeeper's `allowed-repos` denied every new pod: the app sat at `Synced/Progressing`, one chaos-daemon and the dns-server stayed down, and the only trace was `FailedCreate` events in the namespace. Fixed by `images.registry: ghcr.io` in our values (#1272). After any chart bump, if an app stays Progressing, look for admission denials first:
 ```bash
