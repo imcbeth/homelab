@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-11-28. Istio 1.30.8 -> 1.31.4 (O25 closed; #1273 repo switch to blob.istio.io, #1274 bump, PILOT_AUTO_SEND_UNHEALTHY_ENDPOINTS=false). Renovate batch #1258, #1262-#1271 applied; chaos-mesh 2.8.9 moved its default registry to cr.chaos-mesh.dev, denied by Gatekeeper, fixed with images.registry ghcr.io (#1272). lifeonabike-agent GitHub token rotated, expires 2027-11-28 (#1261). O5 closed (11-25 chaos run clean). ImageCriticalVulnerabilitiesHigh counts each running image once. 11-26 23:19Z restarts traced to the UniFi gateway rebooting (NAS unreachable ~2 min). 38/38 Synced+Healthy, 108/108 targets. Open PR: #1246 Temurin 17.0.21.1 (still no arm64). Calico 3.31.7 -> 3.33.1 the same afternoon after a clean Istio soak (#1276; Typha held through the calico-node roll), plus #1277: the 3.33 operator's calico-system tier default-denies kube-controllers metrics; allow for our Prometheus added in that tier. Next: k8s 1.37.1 weekend of 12-05 (Phases 1 and 2 done). O27 bitnami/kubectl.
+**Last Updated:** 2026-11-29. Renovate: kube-prometheus-stack 93.11.1 -> 94.2.2 (#1280, plus a fix on the branch: node-exporter chart 6.0 moved the filesystem excludes to `defaultArgs`; our copies in `extraArgs` would have doubled each flag and node-exporter refuses to start), argocd chart 10.20.0 / v3.6.3 (#1278), alpine/k8s 1.37.3 in 9 objects (#1282, #1283). Velero 1.19 held (#1279 not merged, O28: needs 1.19 CRDs the chart does not ship yet, and the aws plugin pin v1.13.2 for B2). 38/38 Synced+Healthy, 108/108 targets. Open PRs: #1279 (hold), #1246 Temurin 17.0.21.1 (still no arm64). Next: k8s 1.37.1 weekend of 12-05 (Phases 1 and 2 done). O27 bitnami/kubectl.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -208,6 +208,20 @@
 ---
 
 ## Recent Sessions
+
+### 2026-11-29: kube-prometheus-stack 94 (one fix needed), argocd 10.20, Velero 1.19 held
+
+**kube-prometheus-stack 93.11.1 -> 94.2.2 (#1280).** The major bump is the bundled node-exporter chart 5.2.0 -> 6.0.0 (node-exporter itself stays 1.13.1, operator stays v0.95.2, CRDs and rules unchanged). Chart 6.0 moved the two filesystem-collector excludes into a new `defaultArgs` and appends `extraArgs` after them. Our values.yaml had copies of exactly those two defaults in `extraArgs`, so the PR as opened would have passed each flag twice, and node-exporter refuses a repeated flag: a crash loop on all five nodes. Fixed on the Renovate branch (`extraArgs: []`, commit 24ba9b9) before merge. With it the rendered DaemonSet is unchanged, so no node-exporter pod restarted. Only other change: the admission patch job's RBAC narrowed to the `kube-prometheus-stack-admission` objects.
+
+**argocd 10.18.4 -> 10.20.0 (#1278), Argo CD v3.6.2 -> v3.6.3.** Two chart changes, both safe here: the notifications-controller ClusterRole is only created for apps-in-any-namespace or self-service (we use neither, all 38 apps are in `argocd`; its namespaced Role is unchanged), and repo-server and Redis no longer mount a service-account token (no CMP sidecars or Vault plugin here). The sync waits on the redis-secret-init PreSync hook first; the app reads Synced/Progressing for a minute after all pods are Ready.
+
+**alpine/k8s 1.37.2 -> 1.37.3 (#1282, #1283).** 6 CronJobs, the pvc-writability-prober Deployment and two WorkflowTemplates, all live on 1.37.3. kubectl 1.37 against the 1.36 API server is within skew.
+
+**Velero v1.19.0 held (#1279, O28).** The image-only bump would run 1.19 on 1.18 CRDs: the upgrade guide applies new CRDs first, chart 12.2.5 (newest) still ships 1.18's, and we set `upgradeCRDs: false`. 1.19 pairs with velero-plugin-for-aws v1.15; we are pinned to v1.13.2 because v1.14+ sends `x-amz-tagging`, which B2 rejects. The other 1.19 breaking changes (restic removal, BSL `credentialsFile` ignored, Kopia hash change) do not touch us.
+
+**Process:** render old and new with our values and diff (Secrets filtered); for a bumped subchart, read its own README upgrade section, not only the parent's. `git add -A` in homelab would stage the two untracked lifeonabike files: add paths explicitly.
+
+**Final State:** 38/38 Synced+Healthy, 108/108 targets, 0 non-running pods, firing only Watchdog and ImageCriticalVulnerabilitiesHigh (O27).
 
 ### 2026-11-28: Istio 1.31.4, a Renovate batch with one hidden registry change, and a router reboot
 
