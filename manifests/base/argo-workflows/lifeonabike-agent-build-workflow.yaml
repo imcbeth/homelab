@@ -185,7 +185,7 @@ spec:
     # manifests aren't in this repo yet, and the build is useful before then.
     - name: rollout-restart
       container:
-        image: alpine/k8s:1.37.2
+        image: alpine/k8s:1.37.3
         command: [sh, -c]
         args:
           - |
