@@ -157,6 +157,16 @@
       "allowedVersions": "<2.3"
     },
     {
+      "description": "Velero stays on 1.18 until O28 (TODO.md) closes: 1.19 needs its new CRDs first, the newest chart (12.2.5) still ships the 1.18 CRDs with upgradeCRDs false, and 1.19 pairs with velero-plugin-for-aws v1.15 while we pin v1.13.2 for Backblaze B2. #1279 (image-only 1.19.0) was merged by mistake on 2026-12-05 and reverted in #1297. Remove this rule as part of O28",
+      "matchFileNames": [
+        "manifests/base/velero/values.yaml"
+      ],
+      "matchPackageNames": [
+        "velero/velero"
+      ],
+      "allowedVersions": "<1.19"
+    },
+    {
       "description": "The JDK copied into flink-demo stays on Java 17: Flink 2.2 supports Java 11, 17 and 21, and the base image is a -java17 build. Renovate proposed Temurin 25 (PR #1248). Patch and update releases of 17 still come through; check the new tag has an arm64 image before merging, because the in-cluster build runs on arm64 (17.0.21.1 had none on 2026-11-21, PR #1246)",
       "matchFileNames": [
         "manifests/base/flink-demo/docker/Dockerfile"
