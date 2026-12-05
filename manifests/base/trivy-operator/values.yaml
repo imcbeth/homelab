@@ -79,7 +79,7 @@ trivy:
   # clean (2026-11-15).
   image:
     repository: aquasec/trivy
-    tag: 0.76.2
+    tag: 0.77.0
 
   # Use built-in server mode
   mode: ClientServer
