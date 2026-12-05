@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-11-29. Renovate: kube-prometheus-stack 93.11.1 -> 94.2.2 (#1280, plus a fix on the branch: node-exporter chart 6.0 moved the filesystem excludes to `defaultArgs`; our copies in `extraArgs` would have doubled each flag and node-exporter refuses to start), argocd chart 10.20.0 / v3.6.3 (#1278), alpine/k8s 1.37.3 in 9 objects (#1282, #1283). Velero 1.19 held (#1279 not merged, O28: needs 1.19 CRDs the chart does not ship yet, and the aws plugin pin v1.13.2 for B2). 38/38 Synced+Healthy, 108/108 targets. Open PRs: #1279 (hold), #1246 Temurin 17.0.21.1 (still no arm64). Docs: k8s-docs #143. Next: k8s 1.37.1 weekend of 12-05 (Phases 1 and 2 done). O27 bitnami/kubectl.
+**Last Updated:** 2026-12-05. **Kubernetes 1.36.3 -> 1.37.3 on all 5 nodes** (etcd 3.7.0, CoreDNS 1.14.6). Incident mid-upgrade: Tigera operator v1.44.1 restarted during the control-plane restart and flipped Calico to v3 CRD mode on 3 nodes (2 duplicate pod IPs, 12 pods outside v1 IPAM); recovered the same day, leftovers removed. New `scripts/calico-ipam-check.py`; runbook gains an operator-stop step (#1298). Renovate: zot 0.1.136 (#1286), Temurin 17.0.21.1 (#1246) + flink-demo 2.0.1 rebuild, Velero 1.19 (#1279) merged by mistake and reverted (#1297), now capped by Renovate (#1299). bind-address reverted again; durable kubeadm-config fix pending. 38/38 Synced+Healthy, 108/108 targets. Docs: k8s-docs #144.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -208,6 +208,29 @@
 ---
 
 ## Recent Sessions
+
+### 2026-12-05: Kubernetes 1.37.3, and the Tigera operator flipped Calico to v3 mode mid-upgrade
+
+**Kubernetes 1.36.3 -> 1.37.3** (runbook Phase 3), control-plane then node01-04. kubeadm moved etcd 3.6.8 -> 3.7.0 and CoreDNS 1.14.2 -> 1.14.6. kubelet packages were installed before each drain (install does not restart the running kubelet); the user ran drain/restart/uncordon. The kubelet restart on the control plane restarts etcd and kube-apiserver, so the uncordon right after it failed once with `Forbidden` (RBAC not ready); a retry worked.
+
+**bind-address reverted again** on kube-scheduler and kube-controller-manager, restored by sed (backups `/root/k8s-manifest-backups/pre-1.37.3-20261205/`). Root cause, finally: `kubeadm-config` has `controllerManager: {}` and `scheduler: {}`, and `upgrade apply` renders manifests from it. Durable fix = `extraArgs` `bind-address: 0.0.0.0` on both (patch prepared and validated, user applies).
+
+**Incident: Calico in v3 CRD mode.** Operator v1.44.1 restarted (~13:21Z) while kube-apiserver was restarting; discovery said `v3present:true, v1present:false`, so it created 22 `<plural>.projectcalico.org` CRDs plus webhook/admission-policy objects and re-rendered calico-node, Typha, kube-controllers and the CNI config with `CALICO_API_GROUP=projectcalico.org/v3`. Nodes in v3 mode allocated pod IPs from the empty v3 IPAM: 2 duplicate pod IPs, 12 pods outside the v1 IPAM, node03 calico-node crash-looping, every node Ready. The next operator instance came up in v1 mode but its reconcile kept timing out on Gatekeeper's `check-ignore-label` webhook (failurePolicy Fail; one Gatekeeper replica on broken node03). Recovery: cordon node03 + delete that Gatekeeper pod -> operator re-rendered v1 -> delete the 12 stray pods -> 0 mismatches -> uncordon; then node02-04 upgraded normally (workers do not restart the apiserver). Later the leftovers: while the v3 CRDs exist, kube-apiserver serves `projectcalico.org/v3` as a *Local* APIService, shadowing calico-apiserver, and Argo CD fails on `Profile.projectcalico.org`. Deleted the leftover objects and CRDs; `ippools`/`tiers` CRDs hung Terminating on v3-copy finalizers (cleared by patch while the CRDs still existed); deleting the CRDs also removed the APIService, and the operator does not watch APIServices, so one more operator restart recreated it on `calico-api`. Full procedure in `runbooks/k8s-1.37-upgrade.md`.
+
+**After:** 5/5 v1.37.3, 108/108 targets, 11/11 PVCs Bound, 38/38 Synced+Healthy, Istio 1.31.4 healthy, `scripts/calico-ipam-check.py` 0 findings.
+
+**Pull Requests:**
+- **#1286** zot chart 0.1.136 (label-only). **#1246** Temurin 17.0.21.1 (arm64 now published), then flink-demo 2.0.1 rebuilt and rolled out (this PR).
+- **#1279** Velero 1.19.0 image, merged by mistake while on hold (O28); reverted in **#1297** (~10 min on 1.19, no backup in the window). **#1299** caps `velero/velero` <1.19 in Renovate until O28 closes.
+- **#1298** runbook: Phase 3 for 1.37.3, operator-stop step 0 (Argo CD auto-sync off, scale to 0, around the control-plane restart), v3-flip recovery, bind-address root cause, `scripts/calico-ipam-check.py` + pre-commit self-test.
+- k8s-docs **#144**: 1.37.3 versions, the operator race and bind-address quirks, zot 0.1.136.
+
+**Gotchas worth keeping:**
+- Tigera operator picks its API group once, at start-up. Never let it start while kube-apiserver is restarting.
+- `kubectl get <x>.projectcalico.org` reaches the v3 CRD copies while they exist and calico-apiserver after; patch leftover finalizers *before* the CRDs go.
+- zsh does not word-split `$VAR` commands (`SSH="ssh ..."; $SSH` fails); use functions or literal commands.
+
+**Next:** apply the kubeadm-config bind-address patch; confirm Wednesday's chaos audit (12-09) passes; re-check step 0 on the next operator minor.
 
 ### 2026-11-29: kube-prometheus-stack 94 (one fix needed), argocd 10.20, Velero 1.19 held
 
