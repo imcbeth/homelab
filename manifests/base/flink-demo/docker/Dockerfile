@@ -17,9 +17,9 @@ USER root
 # Current JDK. The official apache/flink images are rebuilt rarely (2.2.1:
 # 2026-06-25) and ship Temurin 17.0.19 (April). Replace it in place:
 # JAVA_HOME stays /opt/java/openjdk, and the JDK's include/ is what PyFlink's
-# pemja compiles against. 17.0.21.1 (the Java4Shell fix, CVE-2026-114938) had
-# no arm64 image on 2026-11-21; that CVE is in an x86-64 AVX-512 path and
-# does not apply on these ARM64 nodes.
+# pemja compiles against. 17.0.21.1 is the Java4Shell fix (CVE-2026-114938);
+# its noble tag had no arm64 image until after 2026-11-21 (checked again
+# 2026-12-05: arm64 present). The CVE is in an x86-64 AVX-512 path anyway.
 COPY --from=eclipse-temurin:17.0.21.1_2-jdk-noble /opt/java/openjdk /opt/java/openjdk
 
 # Python 3 for PyFlink, plus a compiler (PyFlink and pemja have no
