@@ -140,7 +140,7 @@ spec:
         parameters:
           - name: image-tag
       container:
-        image: gcr.io/kaniko-project/executor:v1.24.0
+        image: ghcr.io/osscontainertools/kaniko:v1.24.1
         # pip compiles pemja and unpacks PyFlink (~300 MB of jars); the
         # image is ~1.3 GB compressed. The full 2Gi the container-limits constraint
         # allows, with compressed caching off as in lifeonabike-agent-build.
