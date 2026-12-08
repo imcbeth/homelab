@@ -50,7 +50,7 @@ spec:
         # Same image and version as trivy-server (trivy.tag in the operator
         # config); keep them together so client and server agree on the
         # scan protocol.
-        image: mirror.gcr.io/aquasec/trivy:0.76.2
+        image: mirror.gcr.io/aquasec/trivy:0.77.0
         command: [sh, -c]
         args:
           - |
