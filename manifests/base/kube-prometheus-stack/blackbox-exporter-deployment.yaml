@@ -34,7 +34,7 @@ spec:
             - "argocd.k8s.n37.ca"
       containers:
         - name: blackbox-exporter
-          image: prom/blackbox-exporter:v0.29.1
+          image: prom/blackbox-exporter:v0.30.0
           args:
             - "--config.file=/config/blackbox.yml"
             - "--log.level=info"
