@@ -18,7 +18,7 @@ spec:
       # Read it from the cluster instead:
       #   kubectl get deploy -n trivy-system trivy-operator \
       #     -o jsonpath='{.spec.template.spec.containers[0].image}'
-      targetRevision: 0.38.1
+      targetRevision: 0.39.0
       helm:
         valueFiles:
           - $values/manifests/base/trivy-operator/values.yaml
