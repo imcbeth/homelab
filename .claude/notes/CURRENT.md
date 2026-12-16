@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-12-07. Renovate batches 12-05 (afternoon) and 12-07 applied: Argo CD v3.6.4 (chart 10.20.4), argo-workflows 2.0.20, kube-prometheus-stack 94.5.0, zot 0.1.139 / v2.1.24, Istio 1.31.5, Velero v1.18.5, trivy 0.77.0 (server + image-gate), and the builder moved from archived gcr.io kaniko to `ghcr.io/osscontainertools/kaniko` (test build equivalent). kubeadm-config bind-address fix applied 12-05. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**, with a Tigera operator v3-mode incident mid-upgrade (recovered; see that session). 38/38 Synced+Healthy, 108/108 targets. Open PRs: none.
+**Last Updated:** 2026-12-16. Chaos runs 12-09 (first on 1.37.3) and 12-16 clean. Renovate batch applied: Argo CD v3.6.6 (chart 10.20.12), argo-workflows 2.0.22, argo-events v1.9.13, kube-prometheus-stack 94.7.1 (Grafana 13.4.0, Prometheus v3.17.0), Alloy v1.23.0 (chart 1.17.0), Gatekeeper v3.24.0, trivy-operator 0.37.0, zot chart 0.2.2, kaniko v1.24.3. Repo-server limit 1Gi (#1320) after an OOM left a stale git lock. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 108/108 targets. Open PRs: #1314 (kaniko v1.29.3, test build passed), #1321 (alloy positions hostPath).
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -208,6 +208,18 @@
 ---
 
 ## Recent Sessions
+
+### 2026-12-16: chaos weeks 12-09 and 12-16 pass, Renovate batch, two rollout hazards fixed
+
+**Chaos (`scripts/verify-chaos-week.sh`):** 12-09, the first run on 1.37.3, and 12-16 both clean: pod-kill-prometheus 1/1, network-delay-loki 5/5 injected and recovered, cpu-stress-unipoller 1/1.
+
+**Batch (8 merged):** Argo CD v3.6.6 / chart 10.20.12 + argo-workflows 2.0.22 (#1311), argo-events v1.9.13 (#1310), kube-prometheus-stack 94.7.1 + alloy 1.17.0 (#1316: Grafana 13.4.0, kube-state-metrics v2.21.0, Alloy v1.23.0), Prometheus v3.17.0 (#1319), Gatekeeper v3.24.0 (#1315), trivy-operator 0.37.0 / chart 0.39.0 (#1317), zot chart 0.2.2 (#1318, ServiceMonitor only; image stays v2.1.24), kaniko v1.24.3 (#1312). #1313 closed, superseded by #1316. Gatekeeper 3.24 renders two audit-export flags (inert without `enableViolationExport`) and adds `serviceaccounts/token`, `pods/resize` and CSR approval to its webhooks, which are `failurePolicy: Ignore`.
+
+**Repo-server OOM -> 29 apps at sync `Unknown` for ~25 min.** The v3.6.6 rollout refreshed every app at once and the repo-server hit its 512Mi limit (30-day peak 492Mi) mid `git checkout`. The `.git/HEAD.lock` it left lives in the cache emptyDir, which survives container restarts. No git process was running; removing the lock and refreshing recovered all apps. **#1320** raises the limit to 1Gi (merged, live). Added to the renovate-apply skill.
+
+**Alloy rollout dropped ~5M entries, 21:16-21:24Z.** `--storage.path` was the chart default `/tmp/alloy`, on the container filesystem, so the new pods re-read every pod log from the start. Loki refused the old lines as `entry too far behind` and fails the whole batch, so current lines went with them. `AlloyLokiWriteFailures` x3 and `LokiIngesterWriteFailureRate` cleared on their own once alloy caught up (ingest back to 208 lines/s vs 210 a day earlier). **#1321** puts the positions on a per-node hostPath `/var/lib/alloy`. Its own rollout starts empty, so expect one last burst.
+
+**Kaniko v1.29.3 (#1314) tested.** v1.29.0 turned on ~20 feature flags by default. A one-off Workflow (live `flink-demo-build` spec, kaniko image swapped, template untouched) built `flink-demo:2.0.1-kaniko129-test` in 11 min, gate passed. Same as 2.0.1 except two empty `USER` layers and a 21 MB larger apt layer (the `apt-get update` picked up newer Ubuntu packages). Ready to merge. Two unreferenced test tags in zot now: `2.0.1-kaniko-oss-test`, `2.0.1-kaniko129-test`.
 
 ### 2026-12-05 (afternoon) / 2026-12-07: two Renovate batches, Istio 1.31.5, kaniko fork
 

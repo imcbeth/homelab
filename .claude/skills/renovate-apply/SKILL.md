@@ -123,6 +123,18 @@ If stuck >10min, check if the job pod is Pending (resource constraint or node is
 1. Bump limit in `manifests/base/argocd/argocd-config.yaml` (Gatekeeper max: 2Gi)
 2. For immediate relief: `kubectl patch statefulset argocd-application-controller -n argocd --type='json' -p='[{"op":"replace","path":"/spec/template/spec/containers/0/resources/limits/memory","value":"2Gi"}]'`
 
+#### Many Apps at Sync `Unknown`: Stale `HEAD.lock` in the Repo-Server
+**Symptom:** after an Argo CD upgrade, many apps show sync `Unknown` with `ComparisonError: ... cannot lock ref 'HEAD': Unable to create '<path>/.git/HEAD.lock': File exists`, and it does not clear on refresh.
+
+**Cause (2026-12-16, v3.6.6):** the upgrade refreshed every app at once, and the repo-server was OOMKilled mid `git checkout`. The lock lives in the cache emptyDir, which survives container restarts, so every later checkout of that repo failed. The limit was raised to 1Gi (#1320).
+
+**Fix:** find the path in the repo-server log, confirm no git process is running, remove the lock, refresh:
+```bash
+kubectl logs -n argocd deploy/argocd-repo-server -c repo-server --since=10m | grep -o "/tmp/_argocd-repo/[^']*HEAD.lock" | sort -u
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- sh -c 'ps -eo args | grep "[g]it "'
+kubectl exec -n argocd deploy/argocd-repo-server -c repo-server -- rm <path>/HEAD.lock
+```
+
 #### App Stuck in Running/OutOfSync After Apply
 **Symptom:** App stays OutOfSync/Running >5 minutes with no progress
 
