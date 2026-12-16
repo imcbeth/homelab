@@ -11,9 +11,27 @@ controller:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
+  # Per-node directory for storagePath below.
+  volumes:
+    extra:
+      - name: alloy-data
+        hostPath:
+          path: /var/lib/alloy
+          type: DirectoryOrCreate
 
 # Alloy container configuration
 alloy:
+  # Keep the tail positions (loki.source.kubernetes.pods/positions.yml) across
+  # pod restarts. The chart default, /tmp/alloy, is the container filesystem,
+  # so every rollout re-read pod logs from the start. On 2026-12-16 (1.16.0 ->
+  # 1.17.0) Loki refused the re-read lines as "entry too far behind", which
+  # fails the whole batch: ~5M entries dropped over 8 minutes, including
+  # current lines that shared a batch with old ones.
+  storagePath: /var/lib/alloy/data
+  mounts:
+    extra:
+      - name: alloy-data
+        mountPath: /var/lib/alloy
   # No anonymous usage stats to stats.grafana.org (2026-11-15, O11). The
   # NetworkPolicy only allows egress 443 to the API server, so every report
   # timed out after 10 s: loki-0 made ~7,200 failed connections a day to
