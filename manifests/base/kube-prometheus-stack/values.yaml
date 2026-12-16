@@ -1686,7 +1686,7 @@ prometheus:
     image:
       registry: quay.io
       repository: prometheus/prometheus
-      tag: v3.16.0
+      tag: v3.17.0
       sha: ""
       pullPolicy: IfNotPresent
     tolerations: []
