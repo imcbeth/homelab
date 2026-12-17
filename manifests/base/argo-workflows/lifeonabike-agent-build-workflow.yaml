@@ -151,7 +151,7 @@ spec:
         parameters:
           - name: image-tag
       container:
-        image: ghcr.io/osscontainertools/kaniko:v1.24.3
+        image: ghcr.io/osscontainertools/kaniko:v1.29.3
         # A Go compile, not a static-site build: give it the full 2Gi the
         # container-limits constraint allows (see MEMORY above).
         resources:
