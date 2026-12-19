@@ -149,6 +149,7 @@ customRules:
     #      54  default          prometheus                  service discovery
     #      20  calico-system    calico/node, calico/typha   CNI
     #      16  argo-workflows   bitnami/kubectl, argoexec   cluster-healthcheck workflows
+    #                          (alpine/k8s since 2026-12-19: bitnami/kubectl:latest froze in zot)
     #      12  default,uptime-kuma  alpine/k8s              CronJobs
     #       4  velero           velero/velero
     #       4  argocd           argocd-application-controller
@@ -180,7 +181,7 @@ customRules:
           (k8s.ns.name in (synology-csi, uptime-kuma, default) and
            container.image.repository = "docker.io/alpine/k8s") or
           (k8s.ns.name = "argo-workflows" and
-           container.image.repository in ("registry.k8s.n37.ca/bitnami/kubectl",
+           container.image.repository in ("docker.io/alpine/k8s",
                                           "quay.io/argoproj/argoexec")) or
           (k8s.ns.name = "default" and
            container.image.repository = "quay.io/kiwigrid/k8s-sidecar") or

@@ -36,7 +36,7 @@ spec:
         app.kubernetes.io/name: cluster-healthcheck
 
     # memory RAISED 128Mi -> 256Mi on 2026-09-10. All six steps run
-    # bitnami/kubectl, a Debian-based image that does not fit in 128Mi. The
+    # bitnami/kubectl (alpine/k8s since 2026-12-19), a Debian-based image that did not fit in 128Mi. The
     # `check-pods` step was OOMKilled (exit 137), which failed the whole
     # workflow — so the DAILY health check has not actually been checking
     # anything.
@@ -116,7 +116,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-argocd
         script:
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          image: docker.io/alpine/k8s:1.37.4
           command: [bash]
           source: |
             set -uo pipefail
@@ -144,7 +144,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-pods
         script:
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          image: docker.io/alpine/k8s:1.37.4
           command: [bash]
           # Kept at template level because this step needs MORE than the
           # workflow default, not because templateDefaults is broken.
@@ -204,7 +204,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-pvs
         script:
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          image: docker.io/alpine/k8s:1.37.4
           command: [bash]
           source: |
             set -uo pipefail
@@ -230,7 +230,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-velero
         script:
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          image: docker.io/alpine/k8s:1.37.4
           command: [bash]
           source: |
             set -uo pipefail
@@ -261,7 +261,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-gatekeeper
         script:
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          image: docker.io/alpine/k8s:1.37.4
           command: [bash]
           source: |
             set -uo pipefail
@@ -293,7 +293,7 @@ spec:
             - name: velero-result
             - name: gatekeeper-result
         script:
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          image: docker.io/alpine/k8s:1.37.4
           command: [bash]
           env:
             - name: ARGOCD
