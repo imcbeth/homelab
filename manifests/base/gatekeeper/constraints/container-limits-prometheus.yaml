@@ -1,0 +1,24 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sContainerLimits
+metadata:
+  name: container-limits-prometheus
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  enforcementAction: deny
+  # Prometheus only (2026-12-19). Its working set peaked at 2040Mi against the
+  # general 2Gi cap with no headroom left (much of it TSDB page cache), so it gets
+  # 3Gi here instead of no cap at all. Every other container keeps 2Gi
+  # (container-limits.yaml excludes exactly these pods).
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces:
+      - default
+    labelSelector:
+      matchLabels:
+        operator.prometheus.io/name: kube-prometheus-stack-prometheus
+  parameters:
+    cpu: "2"
+    memory: "3Gi"
