@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-12-19. Two Renovate waves applied: Istio 1.31.6, cert-manager v1.22.0, chaos-mesh 2.8.10, Velero chart 12.2.6, VPA 5.2.2, kube-prometheus-stack 96.8.2 (operator v0.96.0), Strimzi 1.4.0, Kafka 4.3.2 (metadata 4.3-IV0), alpine/k8s 1.37.4, cloudflared 2026.12.2, k8s-sidecar 2.18.0. 2026-12-16: Argo CD v3.6.6, repo-server 1Gi, alloy positions on hostPath, kaniko v1.29.3. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 108/108 targets. Open PRs: none.
+**Last Updated:** 2026-12-19 (afternoon). bitnami/kubectl:latest replaced by alpine/k8s 1.37.4 (#1339); uptime-kuma 2.5.13 CVEs accepted; falco exemptions follow runtime image names (#1340); ntfy pushes carry summaries only (#1342). Morning: Two Renovate waves applied: Istio 1.31.6, cert-manager v1.22.0, chaos-mesh 2.8.10, Velero chart 12.2.6, VPA 5.2.2, kube-prometheus-stack 96.8.2 (operator v0.96.0), Strimzi 1.4.0, Kafka 4.3.2 (metadata 4.3-IV0), alpine/k8s 1.37.4, cloudflared 2026.12.2, k8s-sidecar 2.18.0. 2026-12-16: Argo CD v3.6.6, repo-server 1Gi, alloy positions on hostPath, kaniko v1.29.3. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 108/108 targets. Open PRs: none.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -209,6 +209,18 @@
 
 ## Recent Sessions
 
+### 2026-12-19 (afternoon): both critical-CVE alerts resolved, falco and ntfy follow-ups
+
+**`ImageCriticalVulnerabilitiesHigh`, `bitnami/kubectl:latest` (20 criticals, all curl 8.22.0).** zot syncs `bitnami/**` on demand and **never refreshes a cached tag**, so `:latest` froze at its first pull (zot `e6b1a3…`; Docker Hub rebuilt it 12-09 as `0f8dfc…`). **#1339** moves all 12 references (compliance-reporter, flink-demo localstack hook, backup-validation, cluster-healthcheck) to `docker.io/alpine/k8s:1.37.4`: pinned, Renovate-tracked (Renovate cannot look up `registry.k8s.n37.ca/…` names), 0 criticals. Explicit-uid pods 1001 -> 65532 with `HOME=/tmp`. Each was run once: reporter posted (HTTP 200, uid 65532), hook re-ran via a manual flink-demo sync (a hook-only change does not trigger one), healthcheck 6/6, DR validation full cycle in 3 min. The user deleted the old reporter Jobs, the test Job and the orphaned `localstack-argo-workflows-setup` (September, no manifest left).
+
+**`louislam/uptime-kuma:2.5.13` (13 criticals): accepted**, pinned to that tag in the alert's exception list. All in bundled components (chromium, Node packages, Go 1.20.5); 2.5.13 is the newest stable, only 3.0 betas after it.
+
+**Falco matches the runtime's image name, not the spec's (#1340).** Grafana's k8s-sidecar 2.18.0 (spec quay.io) and Loki's (docker.io) share a digest; containerd reports docker.io for both, so Grafana's sidecar fell out of its quay.io exemption (10 "Contact K8S API Server" events in 6h). Both names are now listed; `trivy-system` added for the reporter on alpine/k8s.
+
+**ntfy (#1342).** The 12-17 lost push (HTTP 400, too large after templating, not retried) came from a template rendering every description (up to 1,196 chars). The template is now one `summary (namespace)` line per alert plus "Details by email." (worst case ~923 of 4,096 bytes). `scripts/ntfy-template-reseal.py` swaps only the message parameter in the sealed URLs, test-pushes, and re-seals without ever printing a URL; the user ran `--test` (HTTP 200) and `--write`. Alertmanager reads `url_file` per send, so no reload was needed.
+
+**`IstioMeshConnectionsRefused` strimzi-system -> kafka:** 32 failures 14:02-14:12Z during the Strimzi 1.4.0 broker roll, 0 after; cleared by itself, as on 11-11.
+
 ### 2026-12-19: two Renovate waves, Kafka 4.3 ahead of Strimzi 1.4, an admin cert three days from expiry
 
 **Wave 1 (10 merged, 9 apps):** Istio 1.31.6 (#1331; base, istiod+ztunnel, cni in wave order; 7 proxies, Gateway Programmed), cert-manager v1.21.4 (#1327), chaos-mesh 2.8.10 (#1328; images stay on ghcr.io, RBAC narrowed from `*` to explicit verbs, cert-secret CA hashes unchanged across the sync), Velero chart 12.2.6 (#1329; empty render diff, image pinned), VPA 5.2.2 (#1330; `helm test` pods only), alpine/k8s 1.37.4 (#1323, #1325), cloudflared 2026.12.2 (#1324), kube-webhook-certgen 1.11.3 (#1326), Loki rules sidecar 2.14.7 (#1332).
@@ -221,7 +233,7 @@
 
 **`KubeClientCertificateExpiration` (13:13Z): the Mac's kubeconfig.** Its `kubernetes-admin` cert was the original from a year ago, expiring 2026-12-22 22:00Z. `kubeadm upgrade` on 12-05 had renewed every cert on the control-plane (admin.conf to 2027-12-05; CAs 2035) but not the copy here. The user re-copied admin.conf (ssh needs `-i ~/.ssh/id_ed25519_k8s`; the default key is refused). **After each kubeadm upgrade, re-copy admin.conf to the Mac.**
 
-**Still firing:** `KubeJobFailed` x3, the 12-05 `pvc-ro-remediator` Jobs that hit their deadline during the control-plane upgrade (delete them to clear); `ImageCriticalVulnerabilitiesHigh` x2 since 12-10 and 12-16, not yet investigated. From 12-16: one ntfy push lost (grouped message over ntfy's size limit with `max_alerts: 5`), fix not chosen.
+**Then cleared:** the three 12-05 `pvc-ro-remediator` Jobs (`KubeJobFailed`) were deleted by the user; the CVE alerts and the ntfy fix are in the afternoon entry above.
 
 ### 2026-12-16: chaos weeks 12-09 and 12-16 pass, Renovate batch, two rollout hazards fixed
 
