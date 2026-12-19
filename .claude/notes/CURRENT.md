@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-12-16. Chaos runs 12-09 (first on 1.37.3) and 12-16 clean. Renovate batch applied: Argo CD v3.6.6 (chart 10.20.12), argo-workflows 2.0.22, argo-events v1.9.13, kube-prometheus-stack 94.7.1 (Grafana 13.4.0, Prometheus v3.17.0), Alloy v1.23.0 (chart 1.17.0), Gatekeeper v3.24.0, trivy-operator 0.37.0, zot chart 0.2.2, kaniko v1.24.3. Repo-server limit 1Gi (#1320) after an OOM left a stale git lock. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 108/108 targets. Open PRs: #1314 (kaniko v1.29.3, test build passed), #1321 (alloy positions hostPath).
+**Last Updated:** 2026-12-19. Two Renovate waves applied: Istio 1.31.6, cert-manager v1.22.0, chaos-mesh 2.8.10, Velero chart 12.2.6, VPA 5.2.2, kube-prometheus-stack 96.8.2 (operator v0.96.0), Strimzi 1.4.0, Kafka 4.3.2 (metadata 4.3-IV0), alpine/k8s 1.37.4, cloudflared 2026.12.2, k8s-sidecar 2.18.0. 2026-12-16: Argo CD v3.6.6, repo-server 1Gi, alloy positions on hostPath, kaniko v1.29.3. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 108/108 targets. Open PRs: none.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -208,6 +208,20 @@
 ---
 
 ## Recent Sessions
+
+### 2026-12-19: two Renovate waves, Kafka 4.3 ahead of Strimzi 1.4, an admin cert three days from expiry
+
+**Wave 1 (10 merged, 9 apps):** Istio 1.31.6 (#1331; base, istiod+ztunnel, cni in wave order; 7 proxies, Gateway Programmed), cert-manager v1.21.4 (#1327), chaos-mesh 2.8.10 (#1328; images stay on ghcr.io, RBAC narrowed from `*` to explicit verbs, cert-secret CA hashes unchanged across the sync), Velero chart 12.2.6 (#1329; empty render diff, image pinned), VPA 5.2.2 (#1330; `helm test` pods only), alpine/k8s 1.37.4 (#1323, #1325), cloudflared 2026.12.2 (#1324), kube-webhook-certgen 1.11.3 (#1326), Loki rules sidecar 2.14.7 (#1332).
+
+**Wave 2 (4) needed "Create all rate-limited PRs":** `prHourlyLimit: 10` held them back; a plain re-run does not bypass it.
+- **kube-prometheus-stack 94.7.1 -> 96.8.2 (#1337).** v95: grafana chart 15 (GHSA-w924-56xw-8jfv) refuses to render with `REQ_USERNAME`/`REQ_PASSWORD` overrides (we had none); the sidecars now reload via a script and 2.18.0, POST reload 200 OK. v96: distroless Alertmanager by default, not applied here because our values pin `v0.35.1`. operator v0.96.0 and CRDs 0.96.0 via the crds-upgrade hook. The two Grafana sidecars log `Cannot start the health server on port 8080: Address in use`: harmless, nothing probes it.
+- **cert-manager v1.22.0 (#1334).** Checked first: all 11 Certificates RSA, no duplicate SANs (now rejected), no `literalSubject`/`nameConstraints`, no external issuers, controller log format `text`. 11/11 Ready after.
+- **Strimzi 1.4.0 (#1335) drops Kafka 4.2.x**, and the broker ran 4.2.2. **#1333** moved Kafka to 4.3.2 first, on 1.3.1 (its default); metadata 4.2-IV1 -> 4.3-IV0, no way back. Then 1.4.0 rolled the broker again onto `1.4.0-kafka-4.3.2`. Ephemeral single broker: each roll empties the topics; `flink-events` recreated, kafka-to-s3 RUNNING, file-to-kafka FINISHED (batch, as before).
+- **k8s-sidecar 2.18.0 for Loki rules (#1336):** the Loki sidecar sets no `REQ_*`, so the 2.15-2.18 auth changes do not touch it.
+
+**`KubeClientCertificateExpiration` (13:13Z): the Mac's kubeconfig.** Its `kubernetes-admin` cert was the original from a year ago, expiring 2026-12-22 22:00Z. `kubeadm upgrade` on 12-05 had renewed every cert on the control-plane (admin.conf to 2027-12-05; CAs 2035) but not the copy here. The user re-copied admin.conf (ssh needs `-i ~/.ssh/id_ed25519_k8s`; the default key is refused). **After each kubeadm upgrade, re-copy admin.conf to the Mac.**
+
+**Still firing:** `KubeJobFailed` x3, the 12-05 `pvc-ro-remediator` Jobs that hit their deadline during the control-plane upgrade (delete them to clear); `ImageCriticalVulnerabilitiesHigh` x2 since 12-10 and 12-16, not yet investigated. From 12-16: one ntfy push lost (grouped message over ntfy's size limit with `max_alerts: 5`), fix not chosen.
 
 ### 2026-12-16: chaos weeks 12-09 and 12-16 pass, Renovate batch, two rollout hazards fixed
 
