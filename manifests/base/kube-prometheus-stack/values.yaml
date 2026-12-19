@@ -463,6 +463,10 @@ alertmanager:
         # the webhook JSON into a title and message. The URL holds the private
         # topic, so it's read from the alertmanager-ntfy SealedSecret.
         # Priority 3 (default) is set in that URL.
+        # The message template sends each alert's summary only (2026-12-19):
+        # with descriptions, five grouped alerts exceeded ntfy's 4,096-byte
+        # limit and the push was refused (400). Change it with
+        # scripts/ntfy-template-reseal.py, which never prints the URL.
         webhook_configs:
           - url_file: '/etc/alertmanager/secrets/alertmanager-ntfy/url_warning'
             send_resolved: false
