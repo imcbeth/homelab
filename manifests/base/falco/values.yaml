@@ -170,6 +170,14 @@ customRules:
     # prefix. Hence `docker.io/velero/velero` and
     # `quay.io/prometheus/prometheus` appear here explicitly.
     #
+    # The repository is the container runtime's name for the image, not the
+    # pod spec's. containerd keeps one name per digest: on 2026-12-19 Grafana's
+    # sidecar (spec quay.io/kiwigrid/k8s-sidecar:2.18.0) and Loki's (docker.io,
+    # same tag) shared a digest, the docker.io pull came first, and Grafana's
+    # events arrived as docker.io and slipped past the quay.io entry. Hence
+    # both names for it. The same day the trivy-system compliance-reporter
+    # moved to alpine/k8s (#1339); it had never been listed.
+    #
     # If a new controller is deployed, its noise reappears here rather than
     # being silently swallowed — the failure direction is "too many alerts",
     # which is the safe one.
@@ -178,13 +186,14 @@ customRules:
         condition: replace
       condition: >
         (
-          (k8s.ns.name in (synology-csi, uptime-kuma, default) and
+          (k8s.ns.name in (synology-csi, uptime-kuma, default, trivy-system) and
            container.image.repository = "docker.io/alpine/k8s") or
           (k8s.ns.name = "argo-workflows" and
            container.image.repository in ("docker.io/alpine/k8s",
                                           "quay.io/argoproj/argoexec")) or
           (k8s.ns.name = "default" and
-           container.image.repository = "quay.io/kiwigrid/k8s-sidecar") or
+           container.image.repository in ("quay.io/kiwigrid/k8s-sidecar",
+                                          "docker.io/kiwigrid/k8s-sidecar")) or
           (k8s.ns.name = "loki" and
            container.image.repository = "docker.io/kiwigrid/k8s-sidecar") or
           (k8s.ns.name = "flink-operator" and
