@@ -35,18 +35,26 @@ spec:
           restartPolicy: OnFailure
           # Restricted Pod Security (2026-11-22). trivy-system enforces baseline
           # but warns on restricted, and every patch to this CronJob printed the
-          # warning (seen suspending it for the NAS shutdown). uid 1001 is the
-          # bitnami/kubectl image's own user. The root filesystem stays writable:
-          # kubectl writes its discovery cache under $HOME.
+          # warning (seen suspending it for the NAS shutdown). uid 65532 as in
+          # the other alpine/k8s CronJobs; it has no passwd entry, so HOME is
+          # set to /tmp, where kubectl writes its discovery cache.
           securityContext:
             runAsNonRoot: true
-            runAsUser: 1001
-            runAsGroup: 1001
+            runAsUser: 65532
+            runAsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
           containers:
           - name: reporter
-            image: registry.k8s.n37.ca/bitnami/kubectl:latest
+            # alpine/k8s (pinned, Renovate-tracked) replaced
+            # bitnami/kubectl:latest on 2026-12-19. zot syncs bitnami/** on
+            # demand and never refreshes a cached tag, so :latest froze at
+            # whatever was first pulled (curl 8.22.0: 20 critical CVEs, while
+            # Docker Hub had rebuilt it on 12-09).
+            image: docker.io/alpine/k8s:1.37.4
+            env:
+            - name: HOME
+              value: /tmp
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
@@ -65,7 +73,7 @@ spec:
             # 2026-09-07, first failure 2026-09-11.
             #
             # 384Mi is ~2.6x the current peak. Third instance of this pattern
-            # this week — bitnami/kubectl does not fit in 128Mi. See also
+            # this week — bitnami/kubectl did not fit in 128Mi. See also
             # cluster-healthcheck check-pods and the Velero DR validation
             # workflow.
             resources:

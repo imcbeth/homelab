@@ -24,16 +24,19 @@ spec:
       # flink-demo ENFORCES PodSecurity restricted. Without this the hook's
       # pods were refused ("violates PodSecurity restricted:latest") and every
       # flink-demo sync hung on the hook (found 2026-11-15, when a sync could
-      # not prune the old Ingress). bitnami/kubectl runs as UID 1001.
+      # not prune the old Ingress). uid 65532 as in the other alpine/k8s jobs.
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1001
-        runAsGroup: 1001
+        runAsUser: 65532
+        runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: setup
-          image: registry.k8s.n37.ca/bitnami/kubectl:latest
+          # Was bitnami/kubectl:latest until 2026-12-19: zot never refreshes a
+          # cached tag, so :latest froze with 20 critical curl CVEs. Only curl
+          # is used here.
+          image: docker.io/alpine/k8s:1.37.4
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

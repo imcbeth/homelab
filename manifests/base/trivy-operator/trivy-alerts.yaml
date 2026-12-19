@@ -174,11 +174,18 @@ spec:
     #   newer images require a licence. It is a LAN-only test S3 emulator
     #   holding disposable data. The real fix is to retire it, not upgrade
     #   it.
+    # - louislam/uptime-kuma:2.5.13 (2026-12-19): 13 criticals, all in
+    #   bundled components: chromium (only "real browser" monitors), Node
+    #   packages (cross-spawn, jsonata, protobufjs, tar, the mongodb driver,
+    #   which only MongoDB monitors load) and a Go 1.20.5 binary. 2.5.13 is
+    #   the newest stable release; only 3.0 betas follow. LAN-only behind
+    #   lan-gateway. Remove when Renovate brings the next release.
     - alert: ImageCriticalVulnerabilitiesHigh
       expr: |
         max by (image_repository, image_tag) (
           trivy:running_image_vulnerabilities:max{severity="Critical"}
             unless trivy:running_image_vulnerabilities:max{image_repository="localstack/localstack", image_tag="4.14.0"}
+            unless trivy:running_image_vulnerabilities:max{image_repository="louislam/uptime-kuma", image_tag="2.5.13"}
         ) > 10
       for: 6h
       labels:
