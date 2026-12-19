@@ -89,10 +89,12 @@ singleBinary:
   resources:
     requests:
       cpu: 200m
-      memory: 512Mi  # Increased from 384Mi for better stability
+      # 384Mi -> 512Mi earlier; 512Mi -> 768Mi 2026-12-19 (VPA target 729Mi)
+      memory: 768Mi
     limits:
       cpu: 500m
-      memory: 768Mi
+      # 768Mi -> 1Gi 2026-12-19: 30-day peak 684Mi was 89% of the old limit
+      memory: 1Gi
 
   # Additional configuration for memory management
   extraEnv:

@@ -48,10 +48,13 @@ controller:
   # Resource limits for application controller
   # OOMKilled at 1Gi (25 apps) → bumped to 1536Mi; OOMKilled again at 1536Mi (31 apps, v3.3.8)
   # Gatekeeper max is 2Gi — bumped to 2Gi 2026-04-25
+  # Request 1Gi -> 1536Mi 2026-12-19: VPA target 1850Mi, 30-day peak 1624Mi on
+  # controller-0, no OOMKills. The limit cannot go past Gatekeeper's 2Gi, so the
+  # request is raised to make the scheduler reserve what shard 0 really uses.
   resources:
     requests:
       cpu: 100m
-      memory: 1Gi
+      memory: 1536Mi
     limits:
       cpu: 500m
       memory: 2Gi
