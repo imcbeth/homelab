@@ -22,9 +22,13 @@ metadata:
     app.kubernetes.io/name: vpa-prometheus
 spec:
   targetRef:
-    apiVersion: apps/v1
-    kind: StatefulSet
-    name: prometheus-kube-prometheus-stack-prometheus
+    # Target the Prometheus CR, not its StatefulSet: VPA rejects a target that has a
+    # parent controller (ConfigUnsupported) and recommended nothing from 2026-03 to
+    # 2026-12-19. The CR has a scale subresource (.spec.shards / .status.selector), and
+    # the recommender's vpa-target-reader role already allows get on */scale.
+    apiVersion: monitoring.coreos.com/v1
+    kind: Prometheus
+    name: kube-prometheus-stack-prometheus
   updatePolicy:
     updateMode: "Off"
   resourcePolicy:

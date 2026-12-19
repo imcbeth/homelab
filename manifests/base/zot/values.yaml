@@ -154,8 +154,7 @@ configFiles:
               "tlsVerify": true,
               "content": [
                 {"prefix": "external-dns/**"},
-                {"prefix": "sig-storage/**"},
-                {"prefix": "ingress-nginx/**"}
+                {"prefix": "sig-storage/**"}
               ]
             }
           ]
