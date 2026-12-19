@@ -19,6 +19,14 @@ spec:
       - istio-system
       - cert-manager
       - chaos-mesh
+    # Prometheus has its own, higher cap in container-limits-prometheus.yaml.
+    # NotIn also matches pods that do not carry the label at all, so every other
+    # pod in default stays under this constraint.
+    labelSelector:
+      matchExpressions:
+        - key: operator.prometheus.io/name
+          operator: NotIn
+          values: ["kube-prometheus-stack-prometheus"]
   parameters:
     # Maximum 2 CPU cores and 2Gi RAM per container
     # Prevents any single container from monopolizing a Pi 5 node

@@ -10,3 +10,4 @@ resources:
   - require-labels.yaml
   - block-nodeport.yaml
   - container-limits.yaml
+  - container-limits-prometheus.yaml
