@@ -44,7 +44,13 @@ server:
         release: kube-prometheus-stack
 
 controller:
-  replicas: 2 # Increase the number of application controller replicas
+  # 1 replica since 2026-12-19. Controller sharding is per destination cluster, and this
+  # Argo CD manages only the in-cluster destination, so every app hashed to shard 0:
+  # controller-0 ran all 38 apps (26,705 reconciles/24h), controller-1 none (peak 142Mi),
+  # yet it held a full memory request. It was not a standby either: shards do not fail
+  # over, and the StatefulSet recreates a failed controller-0 itself.
+  # More replicas only help once there are more destination clusters.
+  replicas: 1
   # Resource limits for application controller
   # OOMKilled at 1Gi (25 apps) → bumped to 1536Mi; OOMKilled again at 1536Mi (31 apps, v3.3.8)
   # Gatekeeper max is 2Gi — bumped to 2Gi 2026-04-25
