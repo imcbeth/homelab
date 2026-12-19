@@ -39,7 +39,7 @@ spec:
           memory: 512Mi
         maxAllowed:
           cpu: "2"
-          memory: 2Gi
+          memory: 3Gi  # matches the Prometheus-only Gatekeeper cap
       - containerName: config-reloader
         minAllowed:
           cpu: 10m
