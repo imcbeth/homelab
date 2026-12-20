@@ -1742,15 +1742,18 @@ prometheus:
     remoteWrite: []
     additionalRemoteWrite: []
     remoteWriteDashboards: false
-    # Resource limits for Prometheus. 2026-12-19: working set peaked at 2040Mi of the
-    # old 2Gi limit (30d), steady ~1.8-2.0Gi; VPA target pinned at its 2Gi maxAllowed.
-    # 3Gi is allowed only by the Prometheus-specific Gatekeeper constraint
-    # (gatekeeper/constraints/container-limits-prometheus.yaml); every other
-    # container stays at 2Gi. Raise both together.
+    # Resource limits for Prometheus.
+    # Size from RSS, not working set. The working set includes TSDB page cache, which
+    # grows into whatever the limit allows and is reclaimed under pressure: it peaked at
+    # 2040Mi under a 2Gi limit, then at 2843Mi within 20h of the limit going to 3Gi.
+    # RSS (what Prometheus needs) peaked at 1449Mi over 30 days; 0 OOM events.
+    # So: request 1536Mi (covers RSS), limit 3Gi (cache headroom for queries). 3Gi is
+    # allowed only by gatekeeper/constraints/container-limits-prometheus.yaml; every
+    # other container stays at 2Gi. Raise both together.
     resources:
       requests:
         cpu: 100m
-        memory: 2Gi
+        memory: 1536Mi
       limits:
         cpu: 1000m
         memory: 3Gi
