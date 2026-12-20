@@ -51,7 +51,7 @@ spec:
             # demand and never refreshes a cached tag, so :latest froze at
             # whatever was first pulled (curl 8.22.0: 20 critical CVEs, while
             # Docker Hub had rebuilt it on 12-09).
-            image: docker.io/alpine/k8s:1.37.4
+            image: docker.io/alpine/k8s:1.38.0
             env:
             - name: HOME
               value: /tmp

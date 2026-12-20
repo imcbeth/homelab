@@ -36,7 +36,7 @@ spec:
           # Was bitnami/kubectl:latest until 2026-12-19: zot never refreshes a
           # cached tag, so :latest froze with 20 critical curl CVEs. Only curl
           # is used here.
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
