@@ -116,7 +116,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-argocd
         script:
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command: [bash]
           source: |
             set -uo pipefail
@@ -144,7 +144,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-pods
         script:
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command: [bash]
           # Kept at template level because this step needs MORE than the
           # workflow default, not because templateDefaults is broken.
@@ -204,7 +204,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-pvs
         script:
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command: [bash]
           source: |
             set -uo pipefail
@@ -230,7 +230,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-velero
         script:
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command: [bash]
           source: |
             set -uo pipefail
@@ -261,7 +261,7 @@ spec:
       # -----------------------------------------------------------------------
       - name: check-gatekeeper
         script:
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command: [bash]
           source: |
             set -uo pipefail
@@ -293,7 +293,7 @@ spec:
             - name: velero-result
             - name: gatekeeper-result
         script:
-          image: docker.io/alpine/k8s:1.37.4
+          image: docker.io/alpine/k8s:1.38.0
           command: [bash]
           env:
             - name: ARGOCD
