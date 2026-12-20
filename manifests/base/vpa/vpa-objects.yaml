@@ -39,7 +39,10 @@ spec:
           memory: 512Mi
         maxAllowed:
           cpu: "2"
-          memory: 3Gi  # matches the Prometheus-only Gatekeeper cap
+          # matches the Prometheus-only Gatekeeper cap. VPA sizes memory from the
+          # working set, which for Prometheus includes TSDB page cache: read its
+          # memory target as an upper bound, and check container_memory_rss instead.
+          memory: 3Gi
       - containerName: config-reloader
         minAllowed:
           cpu: 10m
