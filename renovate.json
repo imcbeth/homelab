@@ -224,6 +224,15 @@
         "registry.k8s.n37.ca/kashalls/external-dns-unifi-webhook"
       ],
       "enabled": false
+    },
+    {
+      "description": "alpine/k8s supplies kubectl to 13 manifest files (CronJobs, Jobs and Argo workflows), and is kept on the cluster's Kubernetes minor (1.37.x) rather than the newest kubectl. kubectl tolerates one minor of skew, so 1.38 would work, but matching the cluster keeps the tag readable as 'the kubectl this cluster runs'. Patch releases of 1.37 still come through. Raise the cap together with the next kubeadm upgrade (runbooks/k8s-1.37-upgrade.md has the procedure). All references use the docker.io/alpine/k8s form since 2026-12-21: two short alpine/k8s references made Renovate open duplicate PRs (#1349, #1350); both names are listed here so a stray short form is still capped and grouped.",
+      "matchPackageNames": [
+        "docker.io/alpine/k8s",
+        "alpine/k8s"
+      ],
+      "groupName": "alpine/k8s (kubectl)",
+      "allowedVersions": "<1.38"
     }
   ],
   "customManagers": [
