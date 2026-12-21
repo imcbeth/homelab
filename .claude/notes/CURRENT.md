@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-12-19 (afternoon). bitnami/kubectl:latest replaced by alpine/k8s 1.37.4 (#1339); uptime-kuma 2.5.13 CVEs accepted; falco exemptions follow runtime image names (#1340); ntfy pushes carry summaries only (#1342). Morning: Two Renovate waves applied: Istio 1.31.6, cert-manager v1.22.0, chaos-mesh 2.8.10, Velero chart 12.2.6, VPA 5.2.2, kube-prometheus-stack 96.9.0 (operator v0.96.0), Strimzi 1.4.0, Kafka 4.3.2 (metadata 4.3-IV0), alpine/k8s 1.37.4, cloudflared 2026.12.2, k8s-sidecar 2.18.0. 2026-12-16: Argo CD v3.6.6, repo-server 1Gi, alloy positions on hostPath, kaniko v1.29.3. 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 108/108 targets. Open PRs: none.
+**Last Updated:** 2026-12-21. Memory sizing from VPA and RSS: argocd controller 1 replica at 1536Mi (#1344, #1345), loki 768Mi/1Gi (#1344), Prometheus 1536Mi/3Gi under a Prometheus-only Gatekeeper cap (#1346, #1347, #1351), Prometheus VPA retargeted to the CR (#1344). alpine/k8s pinned <1.38 and one spelling (#1352, open); kps 96.9.1 reviewed (#1348, open). k8s-docs page-by-page review merged (docs #145-#157). 12-19 afternoon: bitnami/kubectl:latest replaced by alpine/k8s 1.37.4 (#1339); falco exemptions follow runtime image names (#1340); ntfy summaries only (#1342). 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 107/107 targets. Open PRs: #1348, #1349/#1350 (to be closed by #1352), #1352.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -208,6 +208,20 @@
 ---
 
 ## Recent Sessions
+
+### 2026-12-19 (evening) to 2026-12-21: docs review, memory sizing, and a false alarm about Prometheus
+
+**k8s-docs page-by-page review (docs #145-#153, follow-ups to #157).** Every page checked against the live cluster and this repo; each PR opened with an "out of date / inaccurate" table. Biggest corrections: custom alerts were "~70 in 8 rules" (actually 146 in 21); performance and capacity baselines still measured ingress-nginx; the "Calico cannot reach hostNetwork pods" section was really ufw; the docs TODO had not been synced since 10-28. New pages: Alloy, VPA, Calico; Applications split into six sidebar groups. MDX gotcha: `<https://...>` autolinks and bare `<`/`{` break the build.
+
+**VPA findings (#1344).** The Prometheus VPA had never produced a recommendation since March: it targeted the operator-owned StatefulSet, and VPA rejects a target with a parent controller (`ConfigUnsupported`). It now targets the `Prometheus` CR, which has a scale subresource; the recommender's `vpa-target-reader` already allowed `*/scale`. Same rule for other operators: Strimzi `KafkaNodePool` and `FlinkDeployment` have scale subresources, Strimzi `Kafka` does not. Also in #1344: argocd controller request 1Gi -> 1536Mi, loki 512Mi/768Mi -> 768Mi/1Gi, zot stopped syncing `ingress-nginx/**`.
+
+**Argo CD controller 2 -> 1 replica (#1345).** Sharding is per destination cluster and there is only in-cluster, so controller-0 ran all 38 apps (26,705 reconciles/24h) and controller-1 none, while holding a full memory request. It was not a standby either. 107 targets now (the second controller's metrics target is gone).
+
+**Gatekeeper never capped argocd.** `container-limits` excludes `argocd` (and kube-system, gatekeeper-system, calico-system, tigera-operator, istio-system, cert-manager, chaos-mesh). The values comments and docs that called the controller's 2Gi "the Gatekeeper maximum" were wrong; corrected in #1346 and docs #156.
+
+**Prometheus: a false alarm, fixed in the end by lowering the request.** Its working set peaked at 2040Mi of a 2Gi limit, so #1346 added a Prometheus-only constraint (`container-limits-prometheus`, 3Gi, `labelSelector` on `operator.prometheus.io/name`; the general constraint excludes those pods with NotIn) and #1347 moved Prometheus to 2Gi/3Gi. The policy went first, in its own PR, and was proven with server-side dry runs (3Gi Prometheus pod admitted, 4Gi denied, unlabelled 3Gi denied) so a restarted pod could not be rejected. A day later the working set had grown to 2843Mi while **RSS peaked at 1219Mi (1449Mi over the prior 30 days), 0 OOM events**: the working set is mostly TSDB page cache and fills any limit. #1351 put the request back to 1536Mi and kept the 3Gi limit as cache headroom. The argocd controller (RSS 1599 vs working set 1624Mi) and loki (604 vs 684Mi) were real memory, so #1344 stands.
+
+**Open at the end:** kps 96.9.1 (#1348) reviewed, safe: only comment changes in the chart's default values about `promqlOptions` (we set none), identical CRDs and render apart from labels and Grafana's random `checksum/secret`. alpine/k8s 1.38.0 (#1349, #1350) held: #1352 caps alpine/k8s below 1.38 until the next kubeadm upgrade and moves the two lifeonabike build workflows to `docker.io/alpine/k8s`, so Renovate should close both.
 
 ### 2026-12-19 (afternoon): both critical-CVE alerts resolved, falco and ntfy follow-ups
 
