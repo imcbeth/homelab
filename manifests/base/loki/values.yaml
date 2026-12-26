@@ -149,7 +149,7 @@ sidecar:
   # 2.14.3 scans clean (2026-11-15).
   image:
     repository: kiwigrid/k8s-sidecar
-    tag: 2.18.0
+    tag: 2.20.0
   resources:
     requests:
       cpu: 10m
