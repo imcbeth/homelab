@@ -1326,7 +1326,7 @@ prometheusOperator:
       image:
         registry: ghcr.io
         repository: jkroepke/kube-webhook-certgen
-        tag: 1.11.3
+        tag: 1.11.4
         sha: ""
         pullPolicy: IfNotPresent
       # Resource limits required by Gatekeeper require-resource-limits constraint
