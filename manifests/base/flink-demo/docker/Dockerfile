@@ -28,9 +28,14 @@ COPY --from=eclipse-temurin:17.0.21.1_2-jdk-noble /opt/java/openjdk /opt/java/op
 # and Ubuntu's sources use http (port 80). Ubuntu 24.04 keeps them in
 # sources.list.d/ubuntu.sources (deb822); sources.list is kept for older
 # layouts. ca-certificates is already in the base image.
+# apt-get upgrade: the base image is rebuilt rarely, and Kaniko's layer cache
+# keys on this command, so without it a rebuild reuses the old package set.
+# 2.0.1 (2026-12-05) kept linux-libc-dev 6.8.0-155 (headers that
+# build-essential pulls in): 29 criticals from 2026-12-25, fixed in -163.
 RUN sed -i 's|http://ports.ubuntu.com|https://ports.ubuntu.com|g' \
         /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources && \
     apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
     apt-get install -y --no-install-recommends \
         python3 \
         python3-pip \
