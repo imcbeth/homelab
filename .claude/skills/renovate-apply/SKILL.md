@@ -69,6 +69,8 @@ diff <(helm template x <repo>/<chart> --version <old> -f <values> | grep 'image:
 ```
 Filter `kind: Secret` out of any wider render diff: charts generate random passwords on each `helm template`.
 
+**Renovate can change a PR's version after you review it.** #1363 was reviewed at kps 96.11.1 and merged at 96.11.2 (2026-12-29). Before applying, compare each app's `targetRevision` on main with the version you diffed, and diff any patch you have not reviewed.
+
 ### Phase 3: Apply in Correct Order
 
 **Ordering rules:**
