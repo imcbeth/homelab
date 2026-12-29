@@ -152,7 +152,7 @@ spec:
         parameters:
           - name: image-tag
       container:
-        image: ghcr.io/osscontainertools/kaniko:v1.29.3
+        image: ghcr.io/osscontainertools/kaniko:v1.29.4
         # Building a Docker image is memory-intensive — override the templateDefaults.
         resources:
           requests:
