@@ -70,7 +70,33 @@ spec:
             kubectl get deploy -n argo-events -l controller=sensor-controller
             kubectl rollout restart -n argo-events deploy/<sensor deployment>
 
-    # Both rules above go quiet if the exporter or the EventBus is down.
+    # A consumer that no longer exists has no num_pending series, so the
+    # rule above cannot see it. Found 2026-12-30: after the 12-16 EventBus
+    # restart NATS could not load either durable ("error creating store for
+    # consumer: cipher: message authentication failed"), consumer_count on
+    # `default` went 2 -> 0, and both sensors failed to subscribe every 5s
+    # for 14 days with nothing firing. One durable consumer per sensor
+    # (each has one trigger); backtested 30d: fires only from 12-16 21:15Z.
+    - alert: EventBusConsumersMissing
+      expr: |
+        max(nats_stream_consumer_count{stream_name="default"})
+          < count(kube_deployment_spec_replicas{namespace="argo-events", deployment=~".+-sensor-.+"})
+      for: 15m
+      labels:
+        severity: warning
+        component: argo-events
+      annotations:
+        summary: "EventBus stream default has fewer consumers than sensors"
+        description: |
+          {{ $value }} consumer(s) on stream `default`, fewer than the number
+          of sensors, so at least one sensor is not subscribed and pushes will
+          not build. Check the sensor and NATS logs:
+            kubectl logs -n argo-events deploy/<sensor deployment> --tail=5
+            kubectl logs -n argo-events eventbus-default-js-0 -c main | grep -i consumer
+          "cipher: message authentication failed" means the consumer's store
+          on disk is unreadable; see O21 in TODO.md for the reset.
+
+    # The rules above go quiet if the exporter or the EventBus is down.
     - alert: EventBusMetricsAbsent
       expr: absent(nats_stream_last_seq{stream_name="default"})
       for: 15m
