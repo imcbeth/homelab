@@ -1,6 +1,6 @@
 # Claude Code - Homelab Current Context
 
-**Last Updated:** 2026-12-29. Renovate batch of 8 (#1354-#1357, #1359, #1361-#1363): kps 96.11.2 (Grafana 13.4.1), loki 7.8.0, Argo CD v3.6.7, Argo Workflows v4.1.8, Argo Events v1.9.14, VPA 5.2.3, uptime-kuma 4.3.0, kaniko v1.29.4, kube-webhook-certgen 1.11.4, k8s-sidecar 2.20.1. flink-demo 2.0.2 (#1364) cleared ImageCriticalVulnerabilitiesHigh. **O23 closed (#1366):** zot's default 60s `writeTimeout` cut off Trivy's slow layer pulls. node04 NVMe reached 81°C once during the rollout (image pull plus Trivy rescans). 12-21: memory sizing from VPA and RSS (#1344-#1347, #1351), alpine/k8s pinned <1.38 (#1352), kps 96.9.1 (#1348). 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 107/107 targets. No open PRs.
+**Last Updated:** 2026-12-30. **O21 recurred**: lifeonabike sensors unsubscribed 12-16 to 12-30 (NATS consumer stores unreadable after the EventBus restart); fixed by recreating the `default` stream; `EventBusConsumersMissing` (#1368). O23 closed (#1366). Renovate batch of 8 (#1354-#1357, #1359, #1361-#1363): kps 96.11.2 (Grafana 13.4.1), loki 7.8.0, Argo CD v3.6.7, Argo Workflows v4.1.8, Argo Events v1.9.14, VPA 5.2.3, uptime-kuma 4.3.0, kaniko v1.29.4, kube-webhook-certgen 1.11.4, k8s-sidecar 2.20.1. flink-demo 2.0.2 (#1364) cleared ImageCriticalVulnerabilitiesHigh. **O23 closed (#1366):** zot's default 60s `writeTimeout` cut off Trivy's slow layer pulls. node04 NVMe reached 81°C once during the rollout (image pull plus Trivy rescans). 12-21: memory sizing from VPA and RSS (#1344-#1347, #1351), alpine/k8s pinned <1.38 (#1352), kps 96.9.1 (#1348). 2026-12-05: **Kubernetes 1.37.3 on all 5 nodes**. 38/38 Synced+Healthy, 107/107 targets. No open PRs.
 **Repository:** imcbeth/homelab
 **Cluster:** 5x Raspberry Pi 5 (16GB each) Kubernetes Homelab
 
@@ -208,6 +208,12 @@
 ---
 
 ## Recent Sessions
+
+### 2026-12-30: lifeonabike build triggers down since 12-16 (O21 again), zot tags, docs intro
+
+**O21 recurred.** The EventBus restart at 2026-12-16 21:15Z (argo-events 2.4.30, #1310; clean shutdown, NATS 2.10.29 both sides) left every JetStream stream with a "corrupt state file", and NATS could not load either durable consumer: `cipher: message authentication failed`. Both lifeonabike sensors retried their subscription every 5s for 14 days. No pushes happened in that time, so nothing went unbuilt. None of the #1230 alerts could see a missing consumer; #1368 adds `EventBusConsumersMissing` (backtest: fires only from 12-16). Fixed by deleting and recreating the empty `default` stream with its saved config, from a nats-box Job (TODO O21 has the details, including the TLS CA and `workingDir` gotchas). The sensors made fresh consumers within 20s. **After any argo-events upgrade, check `nats_stream_consumer_count{stream_name="default"}`.**
+
+**Housekeeping.** `~/.kube/config.bak-20261219` deleted (it also held a stale `colima` context, which colima rewrites on start). zot flink-demo: 8 test and git-sha tags untagged with `DELETE /v2/flink-demo/manifests/<tag>` (by tag, zot removes only the tag; version tags 1.0.0, 2.0.0, 2.0.1 and 2.0.2 keep their digests). Docs: the intro's 99-bullet update list is now 13, and the full history is at operations/infrastructure-history (docs #158). O27 now needs a decision on what replaces localstack (options in TODO). O28 is still blocked (chart 12.2.6 = Velero 1.18.2). O26 is waiting on the user's choice.
 
 ### 2026-12-28 to 2026-12-30: Renovate batch of 8, flink-demo 2.0.2, O23 closed (zot writeTimeout), a node04 NVMe heat spike
 
