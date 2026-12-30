@@ -81,6 +81,18 @@ resources:
 # would ImagePullBackOff on next restart), and doing the same for every
 # namespace that pulls an upstream mirror through this cache.
 #
+# http.writeTimeout: zot's server command defaults it to 60s when unset
+# (since v2.1.17), an absolute deadline for writing a whole response. Any blob
+# read that takes longer is cut off mid-stream. That was O23: trivy-operator
+# analyses layers as it streams them, so its pull of flink-demo's 569 MiB
+# layer ran past 60s and failed every time ("stream error ... INTERNAL_ERROR";
+# the lan-gateway logged it as UPE). Measured 2026-12-29 with curl capped at
+# 4 MB/s: cut at 62s both through lan-gateway and from the ClusterIP; the
+# same blob uncapped took 40s. 10m matches trivy-operator's scanJobTimeout.
+# The cost: a stalled client can hold a connection for up to 10m.
+# readTimeout (also 60s by default) bounds request bodies, i.e. pushes; it is
+# left at the default because in-cluster Kaniko pushes finish well inside it.
+#
 # Mount the Zot config from ConfigMap
 mountConfig: true
 configFiles:
@@ -95,6 +107,7 @@ configFiles:
       "http": {
         "address": "0.0.0.0",
         "port": "5000",
+        "writeTimeout": "10m",
         "auth": {
           "htpasswd": {
             "path": "/secret/htpasswd"
